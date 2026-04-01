@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DistillAI - Distillation Column Design Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{--cream:#FAF7F2;--white:#FFFEF9;--ink:#1A1612;--ink2:#3D3530;--amber:#C8692A;--amber-lt:#E8894A;--amber-pale:#F5DEC8;--teal:#1E6B6B;--teal-lt:#2E9090;--teal-pale:#D0EAEA;--slate:#4A5568;--slate-lt:#718096;--border:#E2D9CE;--sh:rgba(26,22,18,0.08);--sh2:rgba(26,22,18,0.14);--r:12px;--rl:20px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Lora',Georgia,serif;background:var(--cream);color:var(--ink);min-height:100vh;line-height:1.7}
+
+/* HEADER */
+header{background:var(--white);border-bottom:2px solid var(--border);padding:0 2rem;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px var(--sh)}
+.hdr{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:center;height:70px;position:relative}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:42px;height:42px;background:var(--teal);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.logo-text{font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;color:var(--teal);letter-spacing:-0.5px}
+.logo-sub{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--slate-lt);font-weight:400;letter-spacing:0.08em;text-transform:uppercase;display:block;margin-top:-4px}
+.badge{position:absolute;right:0;font-family:'DM Mono',monospace;font-size:0.7rem;background:var(--amber-pale);color:var(--amber);border:1px solid #E8C9A8;padding:4px 12px;border-radius:20px;font-weight:500}
+
+/* HERO */
+.hero{background:linear-gradient(135deg,var(--teal) 0%,#134545 100%);color:white;padding:3.5rem 2rem 3rem;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-60px;right:-60px;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,0.04)}
+.hero::after{content:'';position:absolute;bottom:-80px;left:-40px;width:400px;height:200px;border-radius:50%;background:rgba(200,105,42,0.12)}
+.hero-in{max-width:680px;margin:0 auto;position:relative;z-index:1}
+.eyebrow{font-family:'DM Mono',monospace;font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;opacity:0.7;margin-bottom:1rem}
+.hero h1{font-family:'Syne',sans-serif;font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;line-height:1.15;margin-bottom:0.9rem;letter-spacing:-1px}
+.hero h1 em{font-style:normal;color:var(--amber-lt)}
+.hero p{font-size:1rem;opacity:0.85;font-family:'Lora',serif;font-style:italic}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:1.5rem;justify-content:center}
+.chip{font-family:'DM Mono',monospace;font-size:0.72rem;padding:5px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.9)}
+
+/* WIZARD BAR */
+.wbar{background:var(--white);border-bottom:1.5px solid var(--border);padding:0 2rem}
+.wsteps{max-width:720px;margin:0 auto;display:flex;align-items:center;padding:1rem 0}
+.ws{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer}
+.ws-n{width:34px;height:34px;border-radius:50%;border:2px solid var(--border);background:white;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:0.85rem;color:var(--slate-lt);transition:all 0.25s;flex-shrink:0}
+.ws.active .ws-n{background:var(--teal);border-color:var(--teal);color:white}
+.ws.done .ws-n{background:var(--teal-pale);border-color:var(--teal);color:var(--teal)}
+.ws-info{flex:1}
+.ws-title{font-family:'Syne',sans-serif;font-weight:700;font-size:0.78rem;color:var(--slate);text-transform:uppercase;letter-spacing:0.05em}
+.ws.active .ws-title{color:var(--teal)}
+.ws-sub{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--slate-lt);margin-top:1px}
+.wconn{width:40px;height:2px;background:var(--border);flex-shrink:0;margin:0 4px;transition:background 0.3s}
+.wconn.done{background:var(--teal-pale)}
+
+/* PAGES */
+.wbody{max-width:860px;margin:0 auto;padding:2.5rem 2rem 4rem}
+.wpage{display:none}
+.wpage.active{display:block;animation:fadeUp 0.35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.ph{margin-bottom:1.75rem}
+.ph h2{font-family:'Syne',sans-serif;font-weight:800;font-size:1.6rem;color:var(--ink);letter-spacing:-0.5px;margin-bottom:0.3rem}
+.ph p{font-family:'Lora',serif;font-size:0.92rem;color:var(--slate);font-style:italic}
+
+/* CARD */
+.card{background:var(--white);border-radius:var(--rl);border:1.5px solid var(--border);padding:1.75rem;box-shadow:0 4px 20px var(--sh);margin-bottom:1.25rem}
+.ctitle{font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;color:var(--teal);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:1.25rem}
+
+/* FORM */
+.fg{margin-bottom:1.1rem}
+label{display:block;font-family:'DM Mono',monospace;font-size:0.72rem;font-weight:500;color:var(--slate);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px}
+label .hint{font-weight:300;text-transform:none;letter-spacing:0;color:var(--slate-lt);font-size:0.68rem;display:block;margin-top:1px}
+input[type="number"],select{width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r);background:var(--cream);font-family:'DM Mono',monospace;font-size:0.88rem;color:var(--ink);transition:border-color 0.2s,box-shadow 0.2s;outline:none}
+input:focus,select:focus{border-color:var(--teal-lt);box-shadow:0 0 0 3px rgba(30,107,107,0.12)}
+.ir{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ir3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.divider{border:none;border-top:1.5px solid var(--border);margin:1.5rem 0}
+.slabel{font-family:'DM Mono',monospace;font-size:0.68rem;font-weight:500;color:var(--amber);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.9rem;display:flex;align-items:center;gap:6px}
+.slabel::after{content:'';flex:1;height:1px;background:var(--amber-pale)}
+
+/* SYSTEM CARDS */
+.scards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:1.25rem}
+.sc{border:2px solid var(--border);border-radius:var(--rl);padding:1.1rem 1.25rem;cursor:pointer;transition:all 0.2s;background:var(--white);position:relative}
+.sc:hover{border-color:var(--teal-lt);background:var(--teal-pale)}
+.sc.selected{border-color:var(--teal);background:var(--teal-pale);box-shadow:0 0 0 3px rgba(30,107,107,0.12)}
+.sc-name{font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;color:var(--ink);margin-bottom:3px}
+.sc.selected .sc-name{color:var(--teal)}
+.sc-sub{font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--slate-lt)}
+.sc-chk{position:absolute;top:10px;right:12px;width:20px;height:20px;border-radius:50%;background:var(--teal);color:white;font-size:0.7rem;display:none;align-items:center;justify-content:center}
+.sc.selected .sc-chk{display:flex}
+
+/* VLE TABLE */
+.vle-wrap{overflow-x:auto;border-radius:var(--r);border:1.5px solid var(--border);margin-bottom:10px}
+.vle-tbl{width:100%;border-collapse:collapse;font-family:'DM Mono',monospace;font-size:0.8rem}
+.vle-tbl th{background:var(--teal);color:white;padding:8px 12px;text-align:left;font-weight:500;letter-spacing:0.04em;font-size:0.72rem}
+.vle-tbl td{padding:6px 12px;border-bottom:1px solid var(--border);color:var(--ink)}
+.vle-tbl tr:last-child td{border-bottom:none}
+.vle-tbl tr:nth-child(even) td{background:var(--cream)}
+.btn-rm{width:30px;height:30px;border:none;border-radius:8px;cursor:pointer;background:#FDECEA;color:#C0392B;display:flex;align-items:center;justify-content:center;font-size:1rem;transition:background 0.15s}
+.btn-rm:hover{background:#E74C3C;color:white}
+.vle-empty{text-align:center;padding:2rem;color:var(--slate-lt);font-family:'DM Mono',monospace;font-size:0.78rem;border:2px dashed var(--border);border-radius:var(--r);margin-bottom:10px}
+.vle-note{font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--amber);background:var(--amber-pale);border:1px solid #E8C9A8;border-radius:var(--r);padding:8px 12px;margin-bottom:10px;line-height:1.6}
+.assumptions{background:var(--teal-pale);border-radius:var(--r);padding:1rem 1.25rem;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--teal);line-height:1.9;border:1px solid rgba(30,107,107,0.15)}
+.assumptions strong{display:block;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;opacity:0.7}
+
+/* BUTTONS */
+.btn-p{padding:13px 28px;background:var(--teal);color:white;border:none;border-radius:var(--r);font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem;letter-spacing:0.04em;cursor:pointer;transition:background 0.2s,transform 0.1s,box-shadow 0.2s;box-shadow:0 4px 14px rgba(30,107,107,0.25)}
+.btn-p:hover{background:#155555;transform:translateY(-1px);box-shadow:0 6px 20px rgba(30,107,107,0.35)}
+.btn-s{padding:10px 22px;background:transparent;color:var(--teal);border:1.5px solid var(--teal);border-radius:var(--r);font-family:'DM Mono',monospace;font-size:0.78rem;cursor:pointer;transition:all 0.15s}
+.btn-s:hover{background:var(--teal-pale)}
+.btn-g{padding:10px 22px;background:transparent;color:var(--slate);border:1.5px solid var(--border);border-radius:var(--r);font-family:'DM Mono',monospace;font-size:0.78rem;cursor:pointer;transition:all 0.15s}
+.btn-g:hover{background:var(--cream)}
+.btn-a{padding:11px 22px;background:var(--amber);color:white;border:none;border-radius:var(--r);font-family:'Syne',sans-serif;font-weight:700;font-size:0.82rem;cursor:pointer;transition:all 0.2s;box-shadow:0 4px 12px rgba(200,105,42,0.25)}
+.btn-a:hover{background:#a8541f;transform:translateY(-1px)}
+.wnav{display:flex;justify-content:space-between;align-items:center;margin-top:2rem;padding-top:1.5rem;border-top:1.5px solid var(--border)}
+.wnav-r{display:flex;gap:10px;align-items:center}
+
+/* METRICS */
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:1.25rem}
+.mc{background:var(--white);border:1.5px solid var(--border);border-radius:var(--rl);padding:1.4rem 1rem 1.2rem;text-align:center;box-shadow:0 2px 10px var(--sh);transition:transform 0.2s,box-shadow 0.2s}
+.mc:hover{transform:translateY(-2px);box-shadow:0 6px 20px var(--sh2)}
+.mc.hi{background:linear-gradient(135deg,var(--teal) 0%,#134545 100%);border-color:var(--teal)}
+.mc.hi .mlbl{color:rgba(255,255,255,0.7)}
+.mc.hi .mval{color:white}
+.mc.hi .munit{color:rgba(255,255,255,0.6)}
+.mval{font-family:'Syne',sans-serif;font-weight:800;font-size:2.2rem;color:var(--teal);line-height:1.05;letter-spacing:-1.5px}
+.munit{font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--slate-lt);text-transform:uppercase;letter-spacing:0.08em;margin-top:3px}
+.mlbl{font-family:'DM Mono',monospace;font-size:0.66rem;color:var(--slate);letter-spacing:0.04em;text-transform:uppercase;margin-top:6px;line-height:1.4}
+
+/* AI BOX */
+.aibox{background:linear-gradient(135deg,#FFF8F2 0%,#FEF3E8 100%);border:1.5px solid #E8C9A8;border-left:4px solid var(--amber);border-radius:var(--rl);padding:1.5rem 1.75rem;box-shadow:0 4px 16px rgba(200,105,42,0.1);margin-bottom:1.25rem}
+.aibox-hdr{display:flex;align-items:center;gap:10px;margin-bottom:0.9rem;font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;color:var(--amber)}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--amber);animation:pulse 2s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.3)}}
+.aitext{font-family:'Lora',serif;font-size:0.92rem;color:var(--ink2);line-height:1.75}
+
+/* CHARTS */
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.25rem}
+.cwrap{background:var(--white);border-radius:var(--rl);border:1.5px solid var(--border);padding:1.5rem;box-shadow:0 4px 20px var(--sh)}
+.chdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.ctit{font-family:'Syne',sans-serif;font-weight:700;font-size:0.82rem;color:var(--ink);text-transform:uppercase;letter-spacing:0.06em;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.btn-fs{padding:5px 10px;border:1px solid var(--border);border-radius:8px;background:var(--cream);cursor:pointer;font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--slate);transition:all 0.15s;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.btn-fs:hover{background:var(--teal-pale);border-color:var(--teal);color:var(--teal)}
+.ccan{position:relative;width:100%;height:320px}
+
+/* MODAL */
+.modal{display:none;position:fixed;inset:0;background:rgba(26,22,18,0.72);z-index:300;align-items:center;justify-content:center;padding:2rem;backdrop-filter:blur(4px)}
+.modal.active{display:flex}
+.mbox{background:var(--white);border-radius:var(--rl);padding:2rem;width:100%;max-width:960px;max-height:90vh;box-shadow:0 24px 80px rgba(0,0,0,0.25);display:flex;flex-direction:column;gap:1rem}
+.mhdr{display:flex;align-items:center;justify-content:space-between}
+.mtit{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--teal);text-transform:uppercase;letter-spacing:0.06em}
+.btn-close{width:36px;height:36px;border:1.5px solid var(--border);border-radius:10px;background:var(--cream);cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;color:var(--slate);transition:all 0.15s}
+.btn-close:hover{background:#FDECEA;border-color:#F5C6C2;color:#C0392B}
+.mcan{position:relative;width:100%;flex:1;min-height:460px}
+
+/* STEPS */
+.slist{list-style:none}
+.slist li{display:flex;gap:14px;padding:10px 0;border-bottom:1px dashed var(--border);align-items:flex-start;font-family:'Lora',serif;font-size:0.9rem;color:var(--ink2)}
+.slist li:last-child{border-bottom:none}
+.snum{min-width:26px;height:26px;border-radius:8px;background:var(--teal);color:white;font-family:'Syne',sans-serif;font-weight:700;font-size:0.75rem;display:flex;align-items:center;justify-content:center;margin-top:2px;flex-shrink:0}
+
+/* LOADING */
+.ldg{display:none;position:fixed;inset:0;background:rgba(26,22,18,0.5);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.ldg.active{display:flex}
+.ldgbox{background:var(--white);border-radius:var(--rl);padding:2.5rem 3rem;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.2)}
+.spin{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--teal);border-radius:50%;animation:spin 0.9s linear infinite;margin:0 auto 1rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ldgbox p{font-family:'Syne',sans-serif;font-weight:600;color:var(--teal);font-size:0.95rem}
+
+/* ERROR */
+.err{display:none;background:#FDECEA;border:1.5px solid #F5C6C2;border-radius:var(--r);padding:1rem 1.25rem;font-family:'DM Mono',monospace;font-size:0.8rem;color:#C0392B;margin-top:1rem}
+.err.active{display:block}
+
+/* FOOTER */
+footer{text-align:center;padding:2rem;border-top:1.5px solid var(--border);font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--slate-lt);letter-spacing:0.04em;background:var(--white)}
+footer a{color:var(--teal);text-decoration:none}
+
+@media(max-width:720px){.mgrid{grid-template-columns:1fr 1fr}.cgrid{grid-template-columns:1fr}.ir{grid-template-columns:1fr}.ir3{grid-template-columns:1fr 1fr}.scards{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.mgrid{grid-template-columns:1fr}.scards{grid-template-columns:1fr}.badge{display:none}}
+</style>
+</head>
+<body>
+
+<div class="ldg" id="loading"><div class="ldgbox"><div class="spin"></div><p>Running McCabe-Thiele Analysis...</p></div></div>
+
+<div class="modal" id="chart-modal" onclick="closeModalBg(event)">
+  <div class="mbox">
+    <div class="mhdr"><div class="mtit" id="modal-title">Chart</div><button class="btn-close" onclick="closeModalBtn()">x</button></div>
+    <div class="mcan"><canvas id="modal-chart"></canvas></div>
+  </div>
+</div>
+
+<header>
+  <div class="hdr">
+    <div class="logo">
+      <div class="logo-icon">&#9879;&#65039;</div>
+      <div><div class="logo-text">DistillAI</div><span class="logo-sub">Distillation Column Design Assistant</span></div>
+    </div>
+    <span class="badge">McCabe-Thiele Engine</span>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-in">
+    <div class="eyebrow">Chemical Engineering x Artificial Intelligence</div>
+    <h1>Design Your Distillation Column<br>with <em>AI Precision</em></h1>
+    <p>Input your binary system parameters and get an instant recommendation for tray count, reflux ratio, and column geometry - no HYSYS or Aspen required.</p>
+    <div class="chips">
+      <span class="chip">McCabe-Thiele Method</span>
+      <span class="chip">PCHIP Monotone VLE</span>
+      <span class="chip">Underwood Rmin</span>
+      <span class="chip">Fullscreen Charts</span>
+      <span class="chip">PDF Download</span>
+    </div>
+  </div>
+</div>
+
+<div class="wbar">
+  <div class="wsteps">
+    <div class="ws active" id="ws1" onclick="goTo(1)">
+      <div class="ws-n">1</div>
+      <div class="ws-info"><div class="ws-title">System &amp; VLE</div><div class="ws-sub">Select mixture and data</div></div>
+    </div>
+    <div class="wconn" id="wc1"></div>
+    <div class="ws" id="ws2" onclick="goTo(2)">
+      <div class="ws-n">2</div>
+      <div class="ws-info"><div class="ws-title">Process Conditions</div><div class="ws-sub">Feed, purity and reflux</div></div>
+    </div>
+    <div class="wconn" id="wc2"></div>
+    <div class="ws" id="ws3" onclick="goTo(3)">
+      <div class="ws-n">3</div>
+      <div class="ws-info"><div class="ws-title">Design Results</div><div class="ws-sub">Charts and recommendations</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="wbody">
+
+  <!-- PAGE 1 -->
+  <div class="wpage active" id="page-1">
+    <div class="ph"><h2>Select Your Binary System</h2><p>Choose a preset mixture or enter your own vapour-liquid equilibrium data. More data points near the feed composition improve accuracy.</p></div>
+    <div class="card">
+      <div class="ctitle">Mixture Selection</div>
+      <div class="scards">
+        <div class="sc" data-p="bt" onclick="selectSys('bt')"><div class="sc-chk">&#10003;</div><div class="sc-name">Benzene - Toluene</div><div class="sc-sub">1 atm · Classic aromatic separation</div></div>
+        <div class="sc" data-p="ew" onclick="selectSys('ew')"><div class="sc-chk">&#10003;</div><div class="sc-name">Ethanol - Water</div><div class="sc-sub">1 atm · Non-ideal, azeotrope at 89.4 mol%</div></div>
+        <div class="sc" data-p="mw" onclick="selectSys('mw')"><div class="sc-chk">&#10003;</div><div class="sc-name">Methanol - Water</div><div class="sc-sub">1 atm · Polar binary system</div></div>
+        <div class="sc" data-p="cx" onclick="selectSys('cx')"><div class="sc-chk">&#10003;</div><div class="sc-name">Custom System</div><div class="sc-sub">Enter your own x-y data</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ctitle">Vapour-Liquid Equilibrium Data</div>
+      <div class="vle-note" id="vle-note" style="display:none">Tip: Include data points near your feed composition for best accuracy. PCHIP monotone interpolation is used (no overshoot near azeotropes).</div>
+      <div id="vle-ed"><div class="vle-empty">Select a system above to load VLE data, or add points manually below.</div></div>
+      <button class="btn-s" onclick="addRow()" style="margin-bottom:1rem">+ Add Data Point</button>
+      <div class="assumptions"><strong>Model Assumptions</strong>Constant Molar Overflow (CMO) · Ideal trays (Murphree = 1.0) · Total condenser · Partial reboiler · PCHIP monotone VLE interpolation · Feed tray auto-optimised</div>
+    </div>
+    <div class="wnav"><div></div><div class="wnav-r"><button class="btn-p" onclick="nextPage(1)">Next: Process Conditions &rarr;</button></div></div>
+  </div>
+
+  <!-- PAGE 2 -->
+  <div class="wpage" id="page-2">
+    <div class="ph"><h2>Process Conditions</h2><p>Define your feed composition, product specifications, and operating parameters. All fields are blank - they fill automatically when you select a preset system.</p></div>
+    <div class="card">
+      <div class="slabel">Feed Conditions</div>
+      <div class="ir">
+        <div class="fg"><label>Feed Composition x_F<span class="hint">Mole fraction of light component in feed (0 to 1)</span></label><input type="number" id="xF" min="0.01" max="0.99" step="0.01" placeholder="e.g. 0.45"></div>
+        <div class="fg"><label>Feed Condition q<span class="hint">1 = saturated liquid · 0 = saturated vapour</span></label><input type="number" id="q" min="0" max="2" step="0.05" placeholder="e.g. 1.0"></div>
+      </div>
+      <hr class="divider">
+      <div class="slabel">Product Specifications</div>
+      <div class="ir">
+        <div class="fg"><label>Distillate Purity x_D<span class="hint">Required mole fraction in top product</span></label><input type="number" id="xD" min="0.1" max="0.999" step="0.001" placeholder="e.g. 0.95"></div>
+        <div class="fg"><label>Bottoms Composition x_B<span class="hint">Maximum light component in bottoms</span></label><input type="number" id="xB" min="0.001" max="0.5" step="0.001" placeholder="e.g. 0.05"></div>
+      </div>
+      <hr class="divider">
+      <div class="slabel">Reflux and Column Sizing</div>
+      <div class="ir">
+        <div class="fg"><label>Reflux Multiplier R / R_min<span class="hint">Typically 1.2-1.5 for industry, 2.0 for textbook problems</span></label><input type="number" id="RRm" min="1.05" max="5" step="0.05" placeholder="e.g. 1.3"></div>
+        <div class="fg"><label>Feed Flow Rate F (kmol/h)<span class="hint">Used for column diameter estimate only</span></label><input type="number" id="F" min="1" max="100000" step="10" placeholder="e.g. 100"></div>
+      </div>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="wnav">
+      <button class="btn-g" onclick="goTo(1)">&larr; Back</button>
+      <div class="wnav-r"><button class="btn-p" onclick="runAnalysis()">Run McCabe-Thiele Analysis &rarr;</button></div>
+    </div>
+  </div>
+
+  <!-- PAGE 3 -->
+  <div class="wpage" id="page-3">
+    <div class="ph"><h2>Design Results</h2><p>McCabe-Thiele analysis complete. All results use PCHIP monotone interpolation for accurate VLE representation.</p></div>
+    <div class="mgrid" id="mgrid"></div>
+    <div class="aibox"><div class="aibox-hdr"><div class="pulse"></div>AI Engineering Recommendation</div><div class="aitext" id="aitext">-</div></div>
+    <div class="cgrid">
+      <div class="cwrap">
+        <div class="chdr"><div class="ctit"><span class="dot" style="background:var(--teal)"></span>McCabe-Thiele Diagram</div><button class="btn-fs" onclick="openModal('mc')">&#x26F6; Full Screen</button></div>
+        <div class="ccan"><canvas id="mc-chart"></canvas></div>
+      </div>
+      <div class="cwrap">
+        <div class="chdr"><div class="ctit"><span class="dot" style="background:var(--amber)"></span>Tray Composition Profile</div><button class="btn-fs" onclick="openModal('tr')">&#x26F6; Full Screen</button></div>
+        <div class="ccan"><canvas id="tr-chart"></canvas></div>
+      </div>
+    </div>
+    <div class="card"><div class="ctitle">Step-by-Step Solution Walkthrough</div><ol class="slist" id="slist"></ol></div>
+    <div class="wnav">
+      <button class="btn-g" onclick="goTo(2)">&larr; Edit Conditions</button>
+      <div class="wnav-r">
+        <button class="btn-a" onclick="downloadPDF()">&#8595; Download PDF Report</button>
+        <button class="btn-s" onclick="goTo(1)">Start Over</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>DistillAI &nbsp;·&nbsp; McCabe-Thiele Engine with PCHIP Monotone VLE &nbsp;·&nbsp; Chemical Engineering 3rd Year Project &nbsp;|&nbsp; <a href="https://github.com/" target="_blank">GitHub</a></footer>
+
+<script>
+/* ============================================================
+   PRESETS
+   ============================================================ */
+var PRESETS = {
+  bt: {
+    vle:[[0,0],[0.1,0.208],[0.2,0.38],[0.3,0.514],[0.4,0.626],[0.5,0.72],[0.6,0.795],[0.7,0.863],[0.8,0.921],[0.9,0.963],[1,1]],
+    d:{xF:0.45,xD:0.95,xB:0.05,q:1.0,F:100,RRm:1.3}
+  },
+  ew: {
+    vle:[[0,0],[0.019,0.17],[0.0721,0.3891],[0.0966,0.4375],[0.1238,0.4704],[0.1661,0.5089],[0.2337,0.5445],[0.2608,0.558],[0.3273,0.583],[0.3965,0.6122],[0.5079,0.6564],[0.5198,0.6599],[0.5732,0.6841],[0.6763,0.7385],[0.7472,0.7815],[0.8943,0.8943],[1,1]],
+    d:{xF:0.20,xD:0.78,xB:0.02,q:1.0,F:100,RRm:1.5}
+  },
+  mw: {
+    vle:[[0,0],[0.02,0.134],[0.06,0.304],[0.10,0.418],[0.15,0.517],[0.20,0.579],[0.30,0.665],[0.40,0.729],[0.50,0.779],[0.60,0.825],[0.70,0.870],[0.80,0.915],[0.90,0.958],[1,1]],
+    d:{xF:0.35,xD:0.92,xB:0.05,q:1.0,F:100,RRm:1.3}
+  },
+  cx: { vle:[], d:{} }
+};
+
+var vleData = [];
+var curPreset = null;
+var mcChart = null, trChart = null, modChart = null;
+var lastMcCfg = null, lastTrCfg = null;
+var lastResults = null;
+
+/* ============================================================
+   PCHIP MONOTONE INTERPOLATION
+   Fritsch-Carlson method - no overshoot near azeotropes
+   ============================================================ */
+function buildPCHIP(pts) {
+  var n = pts.length;
+  var x = pts.map(function(p){return p[0];});
+  var y = pts.map(function(p){return p[1];});
+  var h = [], delta = [];
+  for (var i = 0; i < n-1; i++) {
+    h[i] = x[i+1] - x[i];
+    delta[i] = (y[i+1] - y[i]) / h[i];
+  }
+  var d = new Array(n).fill(0);
+  // Endpoint derivatives (one-sided)
+  d[0] = delta[0];
+  d[n-1] = delta[n-2];
+  // Interior derivatives
+  for (var i = 1; i < n-1; i++) {
+    if (delta[i-1] * delta[i] <= 0) {
+      d[i] = 0; // local extremum
+    } else {
+      var w1 = 2*h[i] + h[i-1];
+      var w2 = h[i] + 2*h[i-1];
+      d[i] = (w1 + w2) / (w1/delta[i-1] + w2/delta[i]);
+    }
+  }
+  // Monotonicity enforcement (Fritsch-Carlson)
+  for (var i = 0; i < n-1; i++) {
+    if (Math.abs(delta[i]) < 1e-14) {
+      d[i] = 0; d[i+1] = 0;
+    } else {
+      var alpha = d[i] / delta[i];
+      var beta  = d[i+1] / delta[i];
+      if (alpha < 0) d[i] = 0;
+      if (beta  < 0) d[i+1] = 0;
+      var r = alpha*alpha + beta*beta;
+      if (r > 9) {
+        var tau = 3.0 / Math.sqrt(r);
+        d[i]   = tau * alpha * delta[i];
+        d[i+1] = tau * beta  * delta[i];
+      }
+    }
+  }
+  return {x:x, y:y, d:d, h:h, n:n};
+}
+
+function pchipEval(sp, xi) {
+  var x=sp.x, y=sp.y, d=sp.d, h=sp.h, n=sp.n;
+  if (xi <= x[0]) return y[0];
+  if (xi >= x[n-1]) return y[n-1];
+  var lo=0, hi=n-1;
+  while (hi-lo > 1) { var m=(lo+hi)>>1; if(x[m]<=xi) lo=m; else hi=m; }
+  var t = (xi - x[lo]) / h[lo];
+  var h00 = 2*t*t*t - 3*t*t + 1;
+  var h10 = t*t*t - 2*t*t + t;
+  var h01 = -2*t*t*t + 3*t*t;
+  var h11 = t*t*t - t*t;
+  return h00*y[lo] + h10*h[lo]*d[lo] + h01*y[lo+1] + h11*h[lo]*d[lo+1];
+}
+
+/* Bisect on the forward spline to find x where pchip(x)=yi */
+function pchipInv(sp, yi) {
+  var x=sp.x, y=sp.y, n=sp.n;
+  if (yi <= y[0]) return x[0];
+  if (yi >= y[n-1]) return x[n-1];
+  // Find bracket segment using raw y values
+  var lo=x[0], hi=x[n-1];
+  for (var i=0; i<n-1; i++) {
+    if (y[i] <= yi && yi <= y[i+1]) { lo=x[i]; hi=x[i+1]; break; }
+  }
+  // Bisect on actual PCHIP curve
+  for (var iter=0; iter<60; iter++) {
+    var mid = (lo+hi)/2;
+    if (pchipEval(sp, mid) < yi) lo=mid; else hi=mid;
+    if (hi-lo < 1e-12) break;
+  }
+  return (lo+hi)/2;
+}
+
+/* ============================================================
+   WIZARD
+   ============================================================ */
+function goTo(n) {
+  document.querySelectorAll('.wpage').forEach(function(p){p.classList.remove('active');});
+  document.getElementById('page-'+n).classList.add('active');
+  for (var i=1; i<=3; i++) {
+    var el = document.getElementById('ws'+i);
+    el.classList.remove('active','done');
+    if (i < n) el.classList.add('done');
+    else if (i === n) el.classList.add('active');
+    var c = document.getElementById('wc'+i);
+    if (c) { c.classList.remove('done'); if(i<n) c.classList.add('done'); }
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function nextPage(from) {
+  if (from===1 && vleData.length<3) { alert('Please select a system or add at least 3 VLE data points.'); return; }
+  goTo(from+1);
+}
+
+/* ============================================================
+   SYSTEM SELECTION
+   ============================================================ */
+function selectSys(key) {
+  curPreset = key;
+  document.querySelectorAll('.sc').forEach(function(c){c.classList.remove('selected');});
+  document.querySelector('[data-p="'+key+'"]').classList.add('selected');
+  if (key === 'cx') {
+    vleData = [];
+    renderVLE();
+    document.getElementById('vle-note').style.display='none';
+    return;
+  }
+  vleData = PRESETS[key].vle.map(function(r){return r.slice();});
+  renderVLE();
+  document.getElementById('vle-note').style.display='block';
+  var d = PRESETS[key].d;
+  ['xF','xD','xB','q','F','RRm'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el && d[id] !== undefined) el.value = d[id];
+  });
+}
+
+/* ============================================================
+   VLE EDITOR
+   ============================================================ */
+function renderVLE() {
+  var ed = document.getElementById('vle-ed');
+  if (!vleData || vleData.length===0) {
+    ed.innerHTML = '<div class="vle-empty">No VLE data yet. Add points using the button below.</div>';
+    return;
+  }
+  var html = '<div class="vle-wrap"><table class="vle-tbl"><thead><tr><th>x - liquid mole fraction</th><th>y* - vapour mole fraction</th><th></th></tr></thead><tbody>';
+  for (var i=0; i<vleData.length; i++) {
+    var row = vleData[i];
+    var rmBtn = (i>0 && i<vleData.length-1)
+      ? '<button class="btn-rm" onclick="rmRow('+i+')">x</button>' : '';
+    html += '<tr>'
+      +'<td><input type="number" class="vx" data-i="'+i+'" min="0" max="1" step="0.001" value="'+row[0]+'"'
+      +' style="border:none;background:transparent;width:110px;font-family:\'DM Mono\',monospace;font-size:0.8rem;color:var(--ink)"'
+      +' onchange="updVLE('+i+',0,this.value)"></td>'
+      +'<td><input type="number" class="vy" data-i="'+i+'" min="0" max="1" step="0.001" value="'+row[1]+'"'
+      +' style="border:none;background:transparent;width:110px;font-family:\'DM Mono\',monospace;font-size:0.8rem;color:var(--ink)"'
+      +' onchange="updVLE('+i+',1,this.value)"></td>'
+      +'<td>'+rmBtn+'</td></tr>';
+  }
+  html += '</tbody></table></div>';
+  ed.innerHTML = html;
+}
+
+function updVLE(i,col,val){ vleData[i][col]=parseFloat(val); }
+function addRow(){
+  var ins = Math.max(0, vleData.length-1);
+  vleData.splice(ins,0,[0.5,0.7]);
+  renderVLE();
+}
+function rmRow(i){ vleData.splice(i,1); renderVLE(); }
+
+function getLiveVLE() {
+  var xs=document.querySelectorAll('.vx'), ys=document.querySelectorAll('.vy');
+  var out=[];
+  for(var i=0;i<xs.length;i++){
+    var xv=parseFloat(xs[i].value), yv=parseFloat(ys[i].value);
+    if(!isNaN(xv)&&!isNaN(yv)) out.push([xv,yv]);
+  }
+  var data = out.length>=3 ? out : vleData;
+  return data.slice().sort(function(a,b){return a[0]-b[0];});
+}
+
+/* ============================================================
+   MINIMUM REFLUX - Underwood pinch
+   ============================================================ */
+function calcRmin(xF,xD,xB,q,sp) {
+  var xP,yP;
+  if (Math.abs(q-1)<1e-6) {
+    xP=xF; yP=pchipEval(sp,xF);
+  } else {
+    var qS=q/(q-1), qI=-xF/(q-1);
+    var best=1e9; xP=xF; yP=pchipEval(sp,xF);
+    for (var xi=xB; xi<=xD; xi+=0.0005) {
+      var yEq=pchipEval(sp,xi), yQ=qS*xi+qI, diff=Math.abs(yEq-yQ);
+      if(diff<best){ best=diff; xP=xi; yP=yEq; }
+    }
+  }
+  var Rmin = (xD-yP)/(yP-xP+1e-14);
+  return {Rmin:Math.max(Rmin,0.01), xP:xP, yP:yP};
+}
+
+/* ============================================================
+   McCABE-THIELE STEPPING
+   Key fix: use pchipInv(sp, y) on the FORWARD spline (not an inverted spline)
+   ============================================================ */
+function stepMcCabe(xD,xB,xF,q,R,sp) {
+  var rS=R/(R+1), rI=xD/(R+1);
+  var rectLine=function(x){return rS*x+rI;};
+
+  // Feed tray intersection
+  var xF2,yF2;
+  if (Math.abs(q-1)<1e-6) {
+    xF2=xF; yF2=rectLine(xF);
+  } else {
+    var qS=q/(q-1), qI=-xF/(q-1);
+    xF2=(qI-rI)/(rS-qS+1e-14);
+    xF2=Math.max(xB,Math.min(xD,xF2));
+    yF2=rectLine(xF2);
+  }
+  var stS=(yF2-xB)/(xF2-xB+1e-14), stI=xB-stS*xB;
+  var stripLine=function(x){return stS*x+stI;};
+
+  // Step off trays - y -> x via PCHIP inverse on FORWARD spline, then x -> y via op line
+  var y=xD, trays=0, feedTray=-1, aboveFeed=true;
+  var trayComps=[{tray:0,x:xD,y:xD}];
+  var stagePts=[{x:xD,y:xD}];
+
+  while(trays<80) {
+    // Horizontal step: find x on VLE curve where y*(x) = current y
+    var xStage = pchipInv(sp, y);
+    stagePts.push({x:xStage, y:y});
+
+    // Switch operating lines at feed tray
+    if(aboveFeed && xStage<=xF2+0.005){ aboveFeed=false; feedTray=trays+1; }
+
+    // Vertical step: drop to operating line
+    var yNew = aboveFeed ? rectLine(xStage) : stripLine(xStage);
+    yNew = Math.max(0, yNew);
+    stagePts.push({x:xStage, y:yNew});
+
+    trays++;
+    trayComps.push({tray:trays, x:xStage, y:y});
+
+    if(xStage <= xB+1e-3) break;
+    y = yNew;
+  }
+  if(feedTray<0) feedTray=Math.max(1,Math.floor(trays/2));
+
+  return {trays:trays, feedTray:feedTray, trayComps:trayComps, stagePts:stagePts,
+          rectLine:rectLine, stripLine:stripLine, xF2:xF2, yF2:yF2, stS:stS, stI:stI};
+}
+
+/* ============================================================
+   COLUMN DIAMETER
+   ============================================================ */
+function calcDiam(F,R,xD,xB,xF) {
+  var D=F*(xF-xB)/(xD-xB+1e-12);
+  var V=(R+1)*D;
+  var Vkg=V*78/3600; // MW~78, rhoV=3 kg/m3, Uv=1 m/s
+  var area=Vkg/(3.0*1.0);
+  return (2*Math.sqrt(area/Math.PI)).toFixed(2);
+}
+
+/* ============================================================
+   CHARTS
+   ============================================================ */
+function killChart(c){ if(c){try{c.destroy();}catch(e){}} }
+
+function getMcCfg(vle,sp,stagePts,xD,xB,xF2,yF2,rectLine,stripLine) {
+  // Smooth VLE curve from PCHIP
+  var crv=[];
+  for(var xi=0;xi<=1.001;xi+=0.005) crv.push({x:+xi.toFixed(4),y:+Math.max(0,Math.min(1,pchipEval(sp,xi))).toFixed(4)});
+  var rPts=[],sPts=[];
+  for(var xi=xF2;xi<=xD+0.001;xi+=0.005) rPts.push({x:+xi.toFixed(4),y:+rectLine(xi).toFixed(4)});
+  rPts.push({x:xD,y:xD});
+  for(var xi=xB;xi<=xF2+0.005;xi+=0.005) sPts.push({x:+xi.toFixed(4),y:+Math.max(0,stripLine(xi)).toFixed(4)});
+  sPts.push({x:xF2,y:yF2});
+
+  var fontOpts={family:"'DM Mono'",size:10};
+  return {
+    type:'scatter',
+    data:{datasets:[
+      {label:'VLE Curve',data:crv,showLine:true,pointRadius:0,borderColor:'#1E6B6B',borderWidth:2.5,tension:0},
+      {label:'y = x',data:[{x:0,y:0},{x:1,y:1}],showLine:true,pointRadius:0,borderColor:'#AAAAAA',borderWidth:1.5,borderDash:[6,4]},
+      {label:'Rectifying Line',data:rPts,showLine:true,pointRadius:0,borderColor:'#2E9090',borderWidth:2,borderDash:[5,3]},
+      {label:'Stripping Line',data:sPts,showLine:true,pointRadius:0,borderColor:'#C8692A',borderWidth:2,borderDash:[5,3]},
+      {label:'Tray Steps',data:stagePts.map(function(p){return{x:+p.x.toFixed(4),y:+p.y.toFixed(4)};}),showLine:true,pointRadius:0,borderColor:'#2D3748',borderWidth:1.8},
+      {label:'VLE Data Points',data:vle.map(function(p){return{x:p[0],y:p[1]};}),showLine:false,pointRadius:4,backgroundColor:'#1E6B6B',borderColor:'#1E6B6B'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:fontOpts,boxWidth:14,padding:8}}},
+      scales:{
+        x:{min:0,max:1,title:{display:true,text:'x (liquid mole fraction)',font:{family:"'DM Mono'",size:11}},grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:fontOpts}},
+        y:{min:0,max:1,title:{display:true,text:'y* (vapour mole fraction)',font:{family:"'DM Mono'",size:11}},grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:fontOpts}}
+      }}
+  };
+}
+
+function getTrCfg(trayComps) {
+  var labels=trayComps.map(function(t){return t.tray===0?'Cond.':'T'+t.tray;});
+  var fontOpts={family:"'DM Mono'",size:10};
+  return {
+    type:'line',
+    data:{labels:labels,datasets:[
+      {label:'Liquid x',data:trayComps.map(function(t){return +t.x.toFixed(4);}),borderColor:'#1E6B6B',backgroundColor:'rgba(30,107,107,0.08)',borderWidth:2.5,pointRadius:4,fill:false,tension:0.3},
+      {label:'Vapour y*',data:trayComps.map(function(t){return +t.y.toFixed(4);}),borderColor:'#C8692A',backgroundColor:'rgba(200,105,42,0.08)',borderWidth:2.5,pointRadius:4,fill:false,tension:0.3,borderDash:[5,3]}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:fontOpts,boxWidth:14,padding:8}}},
+      scales:{
+        x:{title:{display:true,text:'Condenser to Reboiler',font:{family:"'DM Mono'",size:11}},grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{family:"'DM Mono'",size:9},maxTicksLimit:14}},
+        y:{min:0,max:1,title:{display:true,text:'Mole fraction',font:{family:"'DM Mono'",size:11}},grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:fontOpts}}
+      }}
+  };
+}
+
+function buildCharts(vle,sp,stagePts,xD,xB,xF2,yF2,rectLine,stripLine,trayComps) {
+  killChart(mcChart); killChart(trChart);
+  lastMcCfg = getMcCfg(vle,sp,stagePts,xD,xB,xF2,yF2,rectLine,stripLine);
+  lastTrCfg = getTrCfg(trayComps);
+  mcChart = new Chart(document.getElementById('mc-chart').getContext('2d'), lastMcCfg);
+  trChart = new Chart(document.getElementById('tr-chart').getContext('2d'), lastTrCfg);
+}
+
+/* ============================================================
+   FULLSCREEN MODAL
+   ============================================================ */
+function openModal(which) {
+  var cfg = which==='mc' ? lastMcCfg : lastTrCfg;
+  if(!cfg) return;
+  document.getElementById('modal-title').textContent = which==='mc' ? 'McCabe-Thiele Diagram' : 'Tray Composition Profile';
+  document.getElementById('chart-modal').classList.add('active');
+  killChart(modChart);
+  // Deep clone config for modal (no functions, so we rebuild)
+  var c = JSON.parse(JSON.stringify(cfg));
+  c.options.responsive=true; c.options.maintainAspectRatio=false;
+  modChart = new Chart(document.getElementById('modal-chart').getContext('2d'), c);
+}
+function closeModalBg(e){ if(e.target===document.getElementById('chart-modal')) closeModalBtn(); }
+function closeModalBtn(){ document.getElementById('chart-modal').classList.remove('active'); killChart(modChart); modChart=null; }
+
+/* ============================================================
+   METRICS
+   ============================================================ */
+function renderMetrics(trays,feedTray,Rmin,R,diam) {
+  document.getElementById('mgrid').innerHTML =
+    '<div class="mc hi"><div class="mval">'+trays+'</div><div class="munit">stages</div><div class="mlbl">Theoretical Trays</div></div>'
+   +'<div class="mc"><div class="mval">'+feedTray+'</div><div class="munit">from top</div><div class="mlbl">Optimal Feed Tray</div></div>'
+   +'<div class="mc"><div class="mval">'+R.toFixed(2)+'</div><div class="munit">-</div><div class="mlbl">Operating Reflux R</div></div>'
+   +'<div class="mc"><div class="mval">'+Rmin.toFixed(2)+'</div><div class="munit">-</div><div class="mlbl">Minimum Reflux Rmin</div></div>'
+   +'<div class="mc"><div class="mval">'+diam+'</div><div class="munit">metres</div><div class="mlbl">Column Diameter</div></div>'
+   +'<div class="mc"><div class="mval">'+(R/Rmin).toFixed(2)+'</div><div class="munit">-</div><div class="mlbl">R / Rmin Ratio</div></div>';
+}
+
+/* ============================================================
+   AI RECOMMENDATION
+   ============================================================ */
+function genAI(trays,feedTray,Rmin,R,diam,xD,xB,xF,q) {
+  var mult=(R/Rmin).toFixed(2), pur=(xD*100).toFixed(1);
+  var qLbl=q>=0.95?'saturated liquid':q<=0.05?'saturated vapour':'partially vaporised (q='+q+')';
+  var adv='';
+  if(trays>=75) adv+=' <strong>Warning:</strong> Stage count near limit. Try increasing the reflux multiplier or check that x_B &lt; x_F &lt; x_D with reasonable separation.';
+  else if(trays>40) adv+=' High stage count -- operating close to minimum reflux. Consider increasing the reflux multiplier to reduce tray count.';
+  else if(trays<4) adv+=' Very few stages -- verify your VLE data has points near the feed composition for best accuracy.';
+  if(R/Rmin<1.15) adv+=' <strong>Caution:</strong> R/Rmin is very low; column stability may be poor. A ratio of at least 1.2 is recommended.';
+  else if(R/Rmin>2.5) adv+=' High reflux ratio implies large reboiler duty and operating cost.';
+  var d=parseFloat(diam);
+  var sn=d>3?' Column diameter above 3 m -- consider structured packing or two parallel columns.':d<0.5?' Small column -- structured packing recommended over sieve trays.':" Diameter is within the standard range for sieve or valve trays.";
+  var actualAt70=Math.ceil(trays/0.7);
+  return 'This <strong>'+pur+'% purity</strong> binary separation with <strong>'+qLbl+'</strong> feed requires <strong>'+trays+' theoretical stages</strong> at an operating reflux ratio of <strong>R = '+R.toFixed(3)+'</strong> ('+mult+'x Rmin = '+Rmin.toFixed(3)+'). Optimal feed introduction is at <strong>tray '+feedTray+' from the top</strong>.'+adv+sn+'<br><br><em>Apply a Murphree tray efficiency of 0.60-0.80 to convert theoretical stages to actual trays. At 70% efficiency this design requires approximately '+actualAt70+' actual trays.</em>';
+}
+
+/* ============================================================
+   STEP WALKTHROUGH
+   ============================================================ */
+function renderSteps(xF,xD,xB,q,Rmin,R,trays,feedTray,xP,yP,xF2,yF2,stS,stI) {
+  var rS=(R/(R+1)).toFixed(4), rI=(xD/(R+1)).toFixed(4);
+  var html='';
+  html+='<li><span class="snum">1</span><span>Plot the <strong>VLE equilibrium curve</strong> using the provided x-y data (PCHIP monotone interpolation applied) and draw the 45 degree diagonal y = x on the McCabe-Thiele diagram.</span></li>';
+  html+='<li><span class="snum">2</span><span>Mark terminal compositions on the diagonal: distillate <strong>x_D = '+xD+'</strong> and bottoms <strong>x_B = '+xB+'</strong>.</span></li>';
+  html+='<li><span class="snum">3</span><span>Draw the <strong>q-line</strong> (feed condition q = '+q+'): '+(Math.abs(q-1)<1e-4?'vertical line at x = '+xF+' (saturated liquid feed).':'slope = '+(q/(q-1)).toFixed(3)+', passing through ('+xF+', '+xF+'/(q-1)).') +' The q-line intersects the VLE curve at the pinch point: <strong>(x\' = '+xP.toFixed(4)+', y\' = '+yP.toFixed(4)+')</strong>.</span></li>';
+  html+='<li><span class="snum">4</span><span>Calculate <strong>minimum reflux ratio Rmin</strong> via Underwood equation at the pinch point:<br>Rmin = (x_D - y\') / (y\' - x\') = ('+xD+' - '+yP.toFixed(4)+') / ('+yP.toFixed(4)+' - '+xP.toFixed(4)+') = <strong>'+Rmin.toFixed(4)+'</strong></span></li>';
+  html+='<li><span class="snum">5</span><span>Set operating reflux: <strong>R = '+(R/Rmin).toFixed(2)+' x Rmin = '+(R/Rmin).toFixed(2)+' x '+Rmin.toFixed(4)+' = '+R.toFixed(4)+'</strong>. Draw the <strong>rectifying operating line</strong> from (x_D, x_D) with slope R/(R+1) = '+rS+' and intercept x_D/(R+1) = '+rI+'.</span></li>';
+  html+='<li><span class="snum">6</span><span>Draw the <strong>stripping operating line</strong> connecting (x_B, x_B) = ('+xB+', '+xB+') to the feed intersection ('+xF2.toFixed(4)+', '+yF2.toFixed(4)+').<br>Slope = '+stS.toFixed(4)+', Intercept = '+stI.toFixed(4)+'.</span></li>';
+  html+='<li><span class="snum">7</span><span><strong>Step off theoretical trays</strong> starting at (x_D, x_D): step horizontally to the VLE curve (equilibrium contact), then vertically down to the operating line (material balance). Switch to the stripping line at the optimal feed tray to minimise total stages.</span></li>';
+  html+='<li><span class="snum">8</span><span>Result: <strong>'+trays+' theoretical trays</strong> required. Optimal feed introduction at <strong>tray '+feedTray+' from the top</strong>. At Murphree efficiency 70%, actual trays = '+Math.ceil(trays/0.7)+'. At 60% = '+Math.ceil(trays/0.6)+'. At 80% = '+Math.ceil(trays/0.8)+'.</span></li>';
+  document.getElementById('slist').innerHTML = html;
+}
+
+/* ============================================================
+   MAIN ANALYSIS
+   ============================================================ */
+function runAnalysis() {
+  var errEl=document.getElementById('err');
+  errEl.classList.remove('active');
+  var xF=parseFloat(document.getElementById('xF').value);
+  var xD=parseFloat(document.getElementById('xD').value);
+  var xB=parseFloat(document.getElementById('xB').value);
+  var q =parseFloat(document.getElementById('q').value);
+  var F =parseFloat(document.getElementById('F').value)||100;
+  var m =parseFloat(document.getElementById('RRm').value);
+
+  var errs=[];
+  if(isNaN(xF)||isNaN(xD)||isNaN(xB)||isNaN(q)||isNaN(m)) errs.push('Please fill in all fields.');
+  if(!isNaN(xF)&&!isNaN(xD)&&!isNaN(xB)){
+    if(xF<=xB||xF>=xD) errs.push('Required: x_B < x_F < x_D.');
+    if(xD>=1||xB<=0) errs.push('Compositions must be strictly between 0 and 1.');
+  }
+  if(vleData.length<3) errs.push('Need at least 3 VLE data points (go back to Page 1).');
+  if(errs.length){ errEl.textContent=errs.join(' '); errEl.classList.add('active'); return; }
+
+  var vle=getLiveVLE();
+  document.getElementById('loading').classList.add('active');
+
+  setTimeout(function(){
+    try{
+      var sp=buildPCHIP(vle);
+      var rm=calcRmin(xF,xD,xB,q,sp);
+      var Rmin=rm.Rmin, xP=rm.xP, yP=rm.yP;
+      var R=Rmin*m;
+      var res=stepMcCabe(xD,xB,xF,q,R,sp);
+      var diam=calcDiam(F,R,xD,xB,xF);
+
+      lastResults={xF:xF,xD:xD,xB:xB,q:q,F:F,m:m,Rmin:Rmin,R:R,
+        trays:res.trays,feedTray:res.feedTray,diam:diam,xP:xP,yP:yP,
+        xF2:res.xF2,yF2:res.yF2,stS:res.stS,stI:res.stI,vle:vle};
+
+      goTo(3);
+      setTimeout(function(){
+        renderMetrics(res.trays,res.feedTray,Rmin,R,diam);
+        document.getElementById('aitext').innerHTML=genAI(res.trays,res.feedTray,Rmin,R,diam,xD,xB,xF,q);
+        buildCharts(vle,sp,res.stagePts,xD,xB,res.xF2,res.yF2,res.rectLine,res.stripLine,res.trayComps);
+        renderSteps(xF,xD,xB,q,Rmin,R,res.trays,res.feedTray,xP,yP,res.xF2,res.yF2,res.stS,res.stI);
+      },80);
+    }catch(e){
+      errEl.textContent='Calculation error: '+e.message;
+      errEl.classList.add('active');
+    }
+    document.getElementById('loading').classList.remove('active');
+  },450);
+}
+
+/* ============================================================
+   PDF DOWNLOAD - opens print-ready page in new tab
+   ============================================================ */
+function downloadPDF() {
+  if(!lastResults){ alert('Run the analysis first.'); return; }
+  var r=lastResults;
+  var xF=r.xF,xD=r.xD,xB=r.xB,q=r.q,F=r.F,m=r.m;
+  var Rmin=r.Rmin,R=r.R,trays=r.trays,feedTray=r.feedTray,diam=r.diam;
+  var xP=r.xP,yP=r.yP,xF2=r.xF2,yF2=r.yF2,stS=r.stS,stI=r.stI,vle=r.vle;
+  var rS=R/(R+1), rI=xD/(R+1);
+  var pur=(xD*100).toFixed(1);
+  var qLbl=q>=0.95?'Saturated Liquid (q=1)':q<=0.05?'Saturated Vapour (q=0)':'Mixed Feed (q='+q+')';
+  var sysName=curPreset==='bt'?'Benzene - Toluene':curPreset==='ew'?'Ethanol - Water':curPreset==='mw'?'Methanol - Water':'Custom Binary System';
+  var vleRows=vle.map(function(p){return '<tr><td>'+p[0].toFixed(4)+'</td><td>'+p[1].toFixed(4)+'</td></tr>';}).join('');
+  var D=(F*(xF-xB)/(xD-xB)).toFixed(1);
+
+  var html = '<!DOCTYPE html>\n<html>\n<head>\n<meta charset="UTF-8">\n<title>DistillAI Calculation Report</title>\n'
+  +'<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:wght@300;400;500&family=Lora:ital,wght@0,400;1,400&display=swap" rel="stylesheet">\n'
+  +'<style>\n'
+  +'@page{size:A4;margin:22mm 20mm 22mm 20mm}\n'
+  +'*{margin:0;padding:0;box-sizing:border-box}\n'
+  +'body{font-family:Lora,Georgia,serif;color:#1A1612;font-size:10.5pt;line-height:1.65}\n'
+  +'.cover{text-align:center;padding:20mm 0 12mm;border-bottom:3px solid #1E6B6B;margin-bottom:8mm}\n'
+  +'.cover h1{font-family:Syne,sans-serif;font-size:26pt;font-weight:800;color:#1E6B6B;letter-spacing:-1px}\n'
+  +'.cover .sub{font-family:"DM Mono",monospace;font-size:9pt;color:#718096;margin-top:4pt;letter-spacing:0.08em;text-transform:uppercase}\n'
+  +'.cover .sys{font-family:Syne,sans-serif;font-size:14pt;font-weight:700;color:#C8692A;margin-top:10pt}\n'
+  +'h2{font-family:Syne,sans-serif;font-size:13pt;font-weight:800;color:#1E6B6B;margin:8mm 0 3mm;border-bottom:1.5px solid #D0EAEA;padding-bottom:2mm;page-break-after:avoid}\n'
+  +'p{margin:2mm 0}\n'
+  +'.tbl{width:100%;border-collapse:collapse;margin:3mm 0 5mm;font-size:9.5pt}\n'
+  +'.tbl th{background:#1E6B6B;color:white;padding:3mm 4mm;text-align:left;font-family:"DM Mono",monospace;font-size:8.5pt;font-weight:500;letter-spacing:0.04em}\n'
+  +'.tbl td{padding:2.5mm 4mm;border-bottom:1px solid #E2D9CE;font-family:"DM Mono",monospace;font-size:9pt}\n'
+  +'.tbl tr:nth-child(even) td{background:#FAF7F2}\n'
+  +'.eq{background:#F0F8F8;border-left:3px solid #1E6B6B;border-radius:4px;padding:3mm 5mm;margin:3mm 0 5mm;font-family:"DM Mono",monospace;font-size:9.5pt;color:#1E6B6B;line-height:1.8}\n'
+  +'.res{background:#FFF8F2;border-left:4px solid #C8692A;border-radius:4px;padding:3mm 5mm;margin:3mm 0 5mm;font-family:"DM Mono",monospace;font-size:10pt;font-weight:500;color:#C8692A}\n'
+  +'.step{display:flex;gap:4mm;margin:4mm 0;align-items:flex-start}\n'
+  +'.sn{min-width:7mm;height:7mm;border-radius:3px;background:#1E6B6B;color:white;font-family:Syne,sans-serif;font-weight:700;font-size:9pt;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:0.5mm}\n'
+  +'.sb{flex:1}\n'
+  +'.mrow{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin:5mm 0}\n'
+  +'.met{text-align:center;border:1.5px solid #E2D9CE;border-radius:8px;padding:4mm 3mm}\n'
+  +'.met.hi{background:#1E6B6B;border-color:#1E6B6B;color:white}\n'
+  +'.met .v{font-family:Syne,sans-serif;font-size:18pt;font-weight:800;line-height:1;color:#1E6B6B}\n'
+  +'.met.hi .v{color:white}\n'
+  +'.met .l{font-family:"DM Mono",monospace;font-size:7.5pt;color:#718096;text-transform:uppercase;letter-spacing:0.05em;margin-top:2mm}\n'
+  +'.met.hi .l{color:rgba(255,255,255,0.75)}\n'
+  +'.note{background:#FEF3E8;border:1px solid #E8C9A8;border-radius:4px;padding:3mm 5mm;margin:4mm 0;font-size:9pt;font-family:"DM Mono",monospace;color:#C8692A;line-height:1.6}\n'
+  +'.ftr{text-align:center;font-family:"DM Mono",monospace;font-size:8pt;color:#718096;margin-top:10mm;padding-top:3mm;border-top:1px solid #E2D9CE}\n'
+  +'.pb{page-break-before:always;padding-top:5mm}\n'
+  +'<\/style>\n'
+  +'</head>\n<body>\n'
+  +'<div class="cover">'
+  +'<h1>DistillAI</h1>'
+  +'<div class="sub">Distillation Column Design Report - McCabe-Thiele Method</div>'
+  +'<div class="sys">'+sysName+'</div>'
+  +'<div style="margin-top:8pt;font-family:\'DM Mono\',monospace;font-size:8.5pt;color:#718096">Generated: '+new Date().toLocaleDateString('en-IN',{year:'numeric',month:'long',day:'numeric'})+'</div>'
+  +'</div>\n'
+  +'<h2>1. Problem Statement</h2>\n'
+  +'<p>Design a binary distillation column using the McCabe-Thiele method for the following specifications:</p>\n'
+  +'<table class="tbl"><thead><tr><th>Parameter</th><th>Symbol</th><th>Value</th></tr></thead><tbody>'
+  +'<tr><td>Feed composition</td><td>x_F</td><td>'+xF+' ('+( xF*100).toFixed(1)+' mol% light component)</td></tr>'
+  +'<tr><td>Distillate purity</td><td>x_D</td><td>'+xD+' ('+(xD*100).toFixed(1)+' mol%)</td></tr>'
+  +'<tr><td>Bottoms composition</td><td>x_B</td><td>'+xB+' ('+(xB*100).toFixed(1)+' mol%)</td></tr>'
+  +'<tr><td>Feed condition</td><td>q</td><td>'+q+' - '+qLbl+'</td></tr>'
+  +'<tr><td>Reflux multiplier</td><td>R / Rmin</td><td>'+m+'</td></tr>'
+  +'<tr><td>Feed flow rate</td><td>F</td><td>'+F+' kmol/h</td></tr>'
+  +'</tbody></table>\n'
+  +'<h2>2. VLE Data ('+vle.length+' Points, PCHIP Interpolation)</h2>\n'
+  +'<table class="tbl"><thead><tr><th>x (liquid)</th><th>y* (vapour)</th></tr></thead><tbody>'+vleRows+'</tbody></table>\n'
+  +'<h2>3. Step-by-Step Calculation</h2>\n'
+  +'<div class="step"><div class="sn">1</div><div class="sb"><strong>Identify the pinch point</strong><br>For q = '+q+(Math.abs(q-1)<1e-4?' (saturated liquid), the q-line is vertical at x = x_F = '+xF+'.':' the q-line has slope = '+(q/(q-1)).toFixed(4)+'.')+' The q-line intersects the VLE curve at:<br><strong>x\' = '+xP.toFixed(5)+'&nbsp;&nbsp;&nbsp;y\' = '+yP.toFixed(5)+'</strong></div></div>\n'
+  +'<div class="step"><div class="sn">2</div><div class="sb"><strong>Calculate minimum reflux ratio Rmin</strong> (Underwood equation)<div class="eq">Rmin = (x_D - y\') / (y\' - x\')\nRmin = ('+xD+' - '+yP.toFixed(5)+') / ('+yP.toFixed(5)+' - '+xP.toFixed(5)+')\nRmin = '+(xD-yP).toFixed(5)+' / '+(yP-xP).toFixed(5)+'</div><div class="res">Rmin = '+Rmin.toFixed(5)+'</div></div></div>\n'
+  +'<div class="step"><div class="sn">3</div><div class="sb"><strong>Calculate operating reflux ratio R</strong><div class="eq">R = '+m+' x Rmin = '+m+' x '+Rmin.toFixed(5)+'</div><div class="res">R = '+R.toFixed(5)+'</div></div></div>\n'
+  +'<div class="step"><div class="sn">4</div><div class="sb"><strong>Rectifying section operating line</strong><div class="eq">y = [R/(R+1)] * x + x_D/(R+1)\ny = '+rS.toFixed(5)+' * x + '+rI.toFixed(5)+'</div>At x = x_D: y = '+( rS*xD+rI).toFixed(5)+' (check: should equal '+xD+')</div></div>\n'
+  +'<div class="step"><div class="sn">5</div><div class="sb"><strong>Feed tray intersection and stripping line</strong><br>Intersection: x_feed = '+xF2.toFixed(5)+', y_feed = '+yF2.toFixed(5)+'<div class="eq">Stripping line: y = '+stS.toFixed(5)+' * x + '+stI.toFixed(5)+'</div>Overall material balance: D = '+D+' kmol/h, B = '+(F-parseFloat(D)).toFixed(1)+' kmol/h</div></div>\n'
+  +'<div class="step"><div class="sn">6</div><div class="sb"><strong>Tray stepping - McCabe-Thiele method</strong><br>Starting at (x_D, x_D), alternately:<br>&nbsp;&nbsp;Step horizontally to VLE curve (equilibrium stage)<br>&nbsp;&nbsp;Step vertically down to operating line (material balance)<br>Switch from rectifying to stripping line at the optimal feed tray.<br>Stop when x &lt;= x_B = '+xB+'</div></div>\n'
+  +'<div class="pb"></div>\n'
+  +'<h2>4. Results Summary</h2>\n'
+  +'<div class="mrow">'
+  +'<div class="met hi"><div class="v">'+trays+'</div><div class="l">Theoretical Trays</div></div>'
+  +'<div class="met"><div class="v" style="color:#1E6B6B">'+feedTray+'</div><div class="l">Optimal Feed Tray</div></div>'
+  +'<div class="met"><div class="v" style="color:#1E6B6B">'+R.toFixed(3)+'</div><div class="l">Reflux Ratio R</div></div>'
+  +'<div class="met"><div class="v" style="color:#1E6B6B">'+Rmin.toFixed(3)+'</div><div class="l">Rmin</div></div>'
+  +'<div class="met"><div class="v" style="color:#1E6B6B">'+diam+'</div><div class="l">Diameter (m)</div></div>'
+  +'<div class="met"><div class="v" style="color:#1E6B6B">'+m+'</div><div class="l">R / Rmin</div></div>'
+  +'</div>\n'
+  +'<div class="note"><strong>Practical Note:</strong> These are <em>theoretical</em> trays. Divide by Murphree tray efficiency (0.60-0.80) for actual trays.<br>'
+  +'At 70% efficiency: '+Math.ceil(trays/0.70)+' actual trays &nbsp;|&nbsp; At 60%: '+Math.ceil(trays/0.60)+' &nbsp;|&nbsp; At 80%: '+Math.ceil(trays/0.80)+'</div>\n'
+  +'<h2>5. Key Equations</h2>\n'
+  +'<table class="tbl"><thead><tr><th>Equation</th><th>Formula</th><th>Value</th></tr></thead><tbody>'
+  +'<tr><td>Underwood (Rmin)</td><td>Rmin = (x_D - y\') / (y\' - x\')</td><td>'+Rmin.toFixed(5)+'</td></tr>'
+  +'<tr><td>Rectifying line slope</td><td>R/(R+1)</td><td>'+rS.toFixed(5)+'</td></tr>'
+  +'<tr><td>Rectifying y-intercept</td><td>x_D/(R+1)</td><td>'+rI.toFixed(5)+'</td></tr>'
+  +'<tr><td>Stripping line slope</td><td>(y_feed - x_B)/(x_feed - x_B)</td><td>'+stS.toFixed(5)+'</td></tr>'
+  +'<tr><td>Overall material balance</td><td>F*x_F = D*x_D + B*x_B</td><td>D = '+D+' kmol/h</td></tr>'
+  +'</tbody></table>\n'
+  +'<div class="ftr">DistillAI - Distillation Column Design Assistant &nbsp;*&nbsp; McCabe-Thiele Method &nbsp;*&nbsp; Chemical Engineering 3rd Year Project<br>Results computed using PCHIP monotone interpolation for maximum accuracy</div>\n'
+  +'</body>\n</html>';
+
+  var win=window.open('','_blank');
+  if(!win){ alert('Please allow pop-ups for this site to download the PDF.'); return; }
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(function(){ win.print(); },700);
+}
+</script>
+</body>
+</html>
